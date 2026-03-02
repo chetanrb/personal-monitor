@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GULF CRISIS LIVE • Real-Time</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+<style>
+body{font-family:system-ui,sans-serif}
+.live-dot{animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+</style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen p-4">
+
+<div class="max-w-xl mx-auto">
+
+<div class="flex justify-between items-center mb-6">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 bg-red-600 rounded-2xl flex items-center justify-center text-2xl live-dot">●</div>
+<h1 class="text-2xl font-bold">GULF CRISIS LIVE</h1>
+</div>
+<div id="clock" class="text-xs text-emerald-400 text-right"></div>
+</div>
+
+<!-- MARKET DATA -->
+<div class="bg-zinc-900 rounded-3xl p-6 mb-6">
+<h2 class="text-emerald-400 text-lg font-semibold mb-4 flex items-center gap-2">
+<i class="fa-solid fa-chart-line"></i> MARKETS LIVE
+</h2>
+
+<div class="grid grid-cols-2 gap-6 text-center">
+
+<div>
+<div class="text-xs text-zinc-400">BRENT CRUDE</div>
+<div id="brent" class="text-3xl font-bold">$--</div>
+<div id="brentChange" class="text-xs"></div>
+</div>
+
+<div>
+<div class="text-xs text-zinc-400">GOLD</div>
+<div id="gold" class="text-3xl font-bold">$--</div>
+<div id="goldChange" class="text-xs"></div>
+</div>
+
+</div>
+</div>
+
+<!-- NEWS FEED -->
+<div class="bg-zinc-900 rounded-3xl p-6 mb-6">
+<h2 class="text-red-400 text-lg font-semibold mb-4 flex items-center gap-2">
+<i class="fa-solid fa-bolt"></i> LIVE NEWS
+</h2>
+<div id="newsFeed" class="space-y-4 text-sm">
+Loading latest headlines...
+</div>
+</div>
+
+<div class="text-center text-[10px] text-zinc-500 mt-8">
+Auto-refresh every 60 seconds • Real market data
+</div>
+
+</div>
+
+<script>
+
+// ---------------- CLOCK ----------------
+function updateClock() {
+const now = new Date();
+const dubai = now.toLocaleTimeString('en-US', {
+timeZone: 'Asia/Dubai',
+hour:'2-digit',
+minute:'2-digit',
+second:'2-digit'
+});
+document.getElementById('clock').innerHTML =
+`Dubai: ${dubai}<br>UTC: ${now.toISOString().slice(11,19)}`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+
+// ---------------- MARKET DATA ----------------
+// Using Yahoo Finance public API proxy
+async function fetchMarkets() {
+try {
+const brentRes = await fetch("https://query1.finance.yahoo.com/v7/finance/quote?symbols=BZ=F,GC=F");
+const data = await brentRes.json();
+const quotes = data.quoteResponse.result;
+
+const brent = quotes.find(q => q.symbol === "BZ=F");
+const gold = quotes.find(q => q.symbol === "GC=F");
+
+document.getElementById('brent').innerText = "$" + brent.regularMarketPrice.toFixed(2);
+document.getElementById('brentChange').innerText =
+(brent.regularMarketChangePercent.toFixed(2) + "%");
+
+document.getElementById('gold').innerText = "$" + gold.regularMarketPrice.toFixed(2);
+document.getElementById('goldChange').innerText =
+(gold.regularMarketChangePercent.toFixed(2) + "%");
+
+} catch(e) {
+console.log("Market fetch failed");
+}
+}
+
+
+// ---------------- NEWS FEED ----------------
+// Free RSS via allorigins proxy
+async function fetchNews() {
+try {
+const proxy = "https://api.allorigins.win/get?url=";
+const rss = encodeURIComponent("https://news.google.com/rss/search?q=iran+uae+middle+east&hl=en-US&gl=US&ceid=US:en");
+
+const response = await fetch(proxy + rss);
+const data = await response.json();
+
+const parser = new DOMParser();
+const xml = parser.parseFromString(data.contents, "text/xml");
+const items = xml.querySelectorAll("item");
+
+let output = "";
+items.forEach((item, index) => {
+if (index < 5) {
+output += `
+<div class="bg-zinc-800 rounded-2xl p-4">
+<a href="${item.querySelector("link").textContent}" target="_blank" class="hover:text-emerald-400">
+${item.querySelector("title").textContent}
+</a>
+</div>`;
+}
+});
+
+document.getElementById("newsFeed").innerHTML = output;
+
+} catch(e) {
+document.getElementById("newsFeed").innerHTML = "News feed unavailable.";
+}
+}
+
+
+// Initial load
+fetchMarkets();
+fetchNews();
+
+// Refresh every 60 seconds
+setInterval(() => {
+fetchMarkets();
+fetchNews();
+}, 60000);
+
+</script>
+
+</body>
+</html>
